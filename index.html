@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DollarUp — Arquitetura do Sistema</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4aa;
+    --accent2: #3b82f6;
+    --accent3: #f59e0b;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+    --aave: #b6509e;
+    --compound: #00d395;
+    --okx: #3b82f6;
+    --green: #10b981;
+    --red: #ef4444;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 32px;
+    margin-bottom: 48px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--text-dim); font-weight: 400; }
+
+  .header-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    color: var(--green);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+
+  .status-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ─── SECTION TITLES ─── */
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ─── ARCHITECTURE DIAGRAM ─── */
+  .arch-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 32px;
+    margin-bottom: 40px;
+    overflow-x: auto;
+  }
+
+  .arch-layers {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .arch-layer {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px 24px;
+    background: var(--surface2);
+    position: relative;
+  }
+
+  .arch-layer-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .arch-arrow {
+    display: flex;
+    justify-content: center;
+    padding: 6px 0;
+    color: var(--text-muted);
+    font-size: 18px;
+  }
+
+  .arch-nodes {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .arch-node {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .arch-node.highlight-aave { border-color: var(--aave); color: var(--aave); }
+  .arch-node.highlight-compound { border-color: var(--compound); color: var(--compound); }
+  .arch-node.highlight-okx { border-color: var(--okx); color: var(--okx); }
+  .arch-node.highlight-accent { border-color: var(--accent); color: var(--accent); }
+
+  .arch-node-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  /* ─── SERVICES GRID ─── */
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .service-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+
+  .service-card:hover { border-color: var(--accent); }
+
+  .service-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .service-name {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .service-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+
+  .badge-active {
+    background: rgba(16,185,129,0.15);
+    border: 1px solid rgba(16,185,129,0.4);
+    color: var(--green);
+  }
+
+  .badge-ready {
+    background: rgba(59,130,246,0.15);
+    border: 1px solid rgba(59,130,246,0.4);
+    color: var(--accent2);
+  }
+
+  .service-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .service-meta {
+    display: flex;
+    gap: 16px;
+  }
+
+  .service-meta-item {
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .service-meta-item .label { color: var(--text-muted); }
+  .service-meta-item .value { color: var(--accent); font-weight: 500; }
+
+  /* ─── FLOWS ─── */
+  .flows-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+
+  @media (max-width: 700px) {
+    .flows-grid { grid-template-columns: 1fr; }
+  }
+
+  .flow-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+  }
+
+  .flow-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+  }
+
+  .flow-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .flow-step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .flow-step:last-child { border-bottom: none; }
+
+  .step-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .step-content {}
+  .step-title { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .step-detail { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+  .step-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-top: 4px;
+  }
+
+  .tag-okx { background: rgba(59,130,246,0.15); color: var(--accent2); }
+  .tag-aave { background: rgba(182,80,158,0.15); color: var(--aave); }
+  .tag-compound { background: rgba(0,211,149,0.15); color: var(--compound); }
+  .tag-chain { background: rgba(245,158,11,0.15); color: var(--accent3); }
+  .tag-db { background: rgba(100,116,139,0.2); color: var(--text-dim); }
+
+  /* ─── ALLOCATION ─── */
+  .allocation-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px;
+    margin-bottom: 40px;
+  }
+
+  .alloc-scenario {
+    margin-bottom: 28px;
+  }
+
+  .alloc-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .alloc-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .alloc-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .alloc-bar-name {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    width: 110px;
+    flex-shrink: 0;
+  }
+
+  .alloc-bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .alloc-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+
+  .fill-aave { background: var(--aave); }
+  .fill-compound { background: var(--compound); }
+  .fill-okx { background: var(--accent2); }
+
+  .alloc-bar-pct {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    width: 50px;
+    text-align: right;
+    color: var(--text-dim);
+  }
+
+  .alloc-apy {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-left: 6px;
+  }
+
+  .alloc-summary {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .alloc-summary-item .label { color: var(--text-muted); }
+  .alloc-summary-item .value { color: var(--accent); font-weight: 600; }
+
+  /* ─── REBALANCE LOGIC ─── */
+  .rebalance-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px;
+    margin-bottom: 40px;
+  }
+
+  .rebalance-conditions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 600px) {
+    .rebalance-conditions { grid-template-columns: 1fr; }
+  }
+
+  .condition-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+
+  .condition-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .condition-action {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+    line-height: 1.7;
+  }
+
+  .code-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 20px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.8;
+    overflow-x: auto;
+    margin-top: 16px;
+  }
+
+  .code-comment { color: var(--text-muted); }
+  .code-key { color: var(--accent2); }
+  .code-val { color: var(--accent); }
+  .code-str { color: var(--accent3); }
+
+  /* ─── FOOTER ─── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  footer span {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .mb-40 { margin-bottom: 40px; }
+
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div>
+      <div class="logo">DollarUp<span>.io</span></div>
+      <div style="font-size:12px; color:var(--text-muted); margin-top:6px; font-family:var(--font-sans);">Arquitetura do Sistema — Multi-Protocol DeFi</div>
+    </div>
+    <div class="header-meta">
+      <div><span class="status-badge">PRODUÇÃO ATIVA</span></div>
+      <div style="margin-top:6px;">Rede: Arbitrum One &nbsp;|&nbsp; Última atualização: Fev 2026</div>
+    </div>
+  </header>
+
+  <!-- VISÃO GERAL -->
+  <div class="section-title">Visão Geral do Sistema</div>
+  <div class="arch-diagram mb-40">
+    <div class="arch-layers">
+
+      <div class="arch-layer">
+        <div class="arch-layer-title">Frontend Layer</div>
+        <div class="arch-nodes">
+          <div class="arch-node">
+            Dashboard Usuário
+            <div class="arch-node-label">Saldo BRL + USDT + APY</div>
+          </div>
+          <div class="arch-node">
+            Dashboard Admin
+            <div class="arch-node-label">Analytics &amp; monitoramento</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">▼</div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-title">Backend Layer — FastAPI (Port 8000)</div>
+        <div class="arch-nodes">
+          <div class="arch-node highlight-accent">
+            API Gateway
+            <div class="arch-node-label">/api/v1/dashboard, /deposits, /webhooks</div>
+          </div>
+          <div class="arch-node">
+            Auth Service
+            <div class="arch-node-label">JWT + 2FA</div>
+          </div>
+          <div class="arch-node">
+            Webhook Handler
+            <div class="arch-node-label">OKX PIX events</div>
+          </div>
+          <div class="arch-node">
+            Automation Worker
+            <div class="arch-node-label">OKX → Arbitrum transfer</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">▼</div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-title">Services Layer</div>
+        <div class="arch-nodes">
+          <div class="arch-node highlight-accent">
+            YieldManager
+            <div class="arch-node-label">Orquestrador de alocação</div>
+          </div>
+          <div class="arch-node highlight-aave">
+            AaveService
+            <div class="arch-node-label">Aave V3 — supply/withdraw</div>
+          </div>
+          <div class="arch-node highlight-compound">
+            CompoundService
+            <div class="arch-node-label">Compound V3 — deposit/redeem</div>
+          </div>
+          <div class="arch-node">
+            RebalanceService
+            <div class="arch-node-label">Rebalanceamento automático diário</div>
+          </div>
+          <div class="arch-node">
+            MonitoringService
+            <div class="arch-node-label">Alertas &amp; logs 24/7</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">▼</div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-title">External Integrations</div>
+        <div class="arch-nodes">
+          <div class="arch-node highlight-okx">
+            OKX Exchange
+            <div class="arch-node-label">BRL→USDT · PIX on-ramp · Webhook</div>
+          </div>
+          <div class="arch-node">
+            Web3 / Alchemy
+            <div class="arch-node-label">RPC Arbitrum One</div>
+          </div>
+          <div class="arch-node">
+            PostgreSQL
+            <div class="arch-node-label">Usuários · Transações · Saldos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">▼</div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-title">Blockchain Layer — Arbitrum One</div>
+        <div class="arch-nodes">
+          <div class="arch-node highlight-aave">
+            Aave V3 — USDT
+            <div class="arch-node-label">~2.9% APY · ATIVO</div>
+          </div>
+          <div class="arch-node highlight-compound">
+            Compound V3 — USDC
+            <div class="arch-node-label">~3.5% APY · ATIVO</div>
+          </div>
+          <div class="arch-node highlight-okx">
+            Wallet Arbitrum
+            <div class="arch-node-label">0x0cb9...cF6F</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SERVICES -->
+  <div class="section-title">Services Implementados</div>
+  <div class="services-grid mb-40">
+
+    <div class="service-card">
+      <div class="service-card-header">
+        <div class="service-name">Aave Service</div>
+        <div class="service-badge badge-active">✓ ATIVO</div>
+      </div>
+      <div class="service-desc">Aave V3 Arbitrum — lending protocol para geração de yield em USDT</div>
+      <div class="service-meta">
+        <div class="service-meta-item"><span class="label">APY </span><span class="value">~2.9%</span></div>
+        <div class="service-meta-item"><span class="label">Token </span><span class="value">aUSDT</span></div>
+        <div class="service-meta-item"><span class="label">Alocação </span><span class="value">25%</span></div>
+      </div>
+    </div>
+
+    <div class="service-card">
+      <div class="service-card-header">
+        <div class="service-name">Compound Service</div>
+        <div class="service-badge badge-active">✓ ATIVO</div>
+      </div>
+      <div class="service-desc">Compound V3 Arbitrum — diversificação de yield em USDC</div>
+      <div class="service-meta">
+        <div class="service-meta-item"><span class="label">APY </span><span class="value">~3.5%</span></div>
+        <div class="service-meta-item"><span class="label">Token </span><span class="value">cUSDC</span></div>
+        <div class="service-meta-item"><span class="label">Alocação </span><span class="value">60%</span></div>
+      </div>
+    </div>
+
+    <div class="service-card">
+      <div class="service-card-header">
+        <div class="service-name">Yield Manager</div>
+        <div class="service-badge badge-active">✓ ATIVO</div>
+      </div>
+      <div class="service-desc">Orquestra alocação entre protocolos conforme regras de distribuição</div>
+      <div class="service-meta">
+        <div class="service-meta-item"><span class="label">Modo </span><span class="value">Multi-protocol</span></div>
+        <div class="service-meta-item"><span class="label">APY pond. </span><span class="value">~3.2%</span></div>
+      </div>
+    </div>
+
+    <div class="service-card">
+      <div class="service-card-header">
+        <div class="service-name">Rebalance Service</div>
+        <div class="service-badge badge-active">✓ ATIVO</div>
+      </div>
+      <div class="service-desc">Rebalanceamento automático diário entre Aave e Compound</div>
+      <div class="service-meta">
+        <div class="service-meta-item"><span class="label">Frequência </span><span class="value">1x/dia 03:00</span></div>
+        <div class="service-meta-item"><span class="label">Threshold </span><span class="value">5%</span></div>
+      </div>
+    </div>
+
+    <div class="service-card">
+      <div class="service-card-header">
+        <div class="service-name">Automation Worker</div>
+        <div class="service-badge badge-active">✓ ATIVO</div>
+      </div>
+      <div class="service-desc">Detecta depósito PIX · identifica CPF · aciona transferência OKX → Arbitrum</div>
+      <div class="service-meta">
+        <div class="service-meta-item"><span class="label">Trigger </span><span class="value">Webhook OKX</span></div>
+        <div class="service-meta-item"><span class="label">Fluxo </span><span class="value">Automático</span></div>
+      </div>
+    </div>
+
+    <div class="service-card">
+      <div class="service-card-header">
+        <div class="service-name">Monitoring Service</div>
+        <div class="service-badge badge-ready">◉ PRONTO</div>
+      </div>
+      <div class="service-desc">Monitoramento contínuo de saldos, APY e alertas de operação</div>
+      <div class="service-meta">
+        <div class="service-meta-item"><span class="label">Loop </span><span class="value">5 min</span></div>
+        <div class="service-meta-item"><span class="label">Alertas </span><span class="value">Email/Telegram</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ALOCAÇÃO -->
+  <div class="section-title">Estratégia de Alocação Atual</div>
+  <div class="allocation-card mb-40">
+    <div class="alloc-scenario">
+      <div class="alloc-label">Distribuição de AUM — Produção</div>
+      <div class="alloc-bars">
+        <div class="alloc-bar-row">
+          <div class="alloc-bar-name" style="color:var(--aave)">Aave V3</div>
+          <div class="alloc-bar-track"><div class="alloc-bar-fill fill-aave" style="width:25%"></div></div>
+          <div class="alloc-bar-pct">25% <span class="alloc-apy">2.9%</span></div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-bar-name" style="color:var(--compound)">Compound V3</div>
+          <div class="alloc-bar-track"><div class="alloc-bar-fill fill-compound" style="width:60%"></div></div>
+          <div class="alloc-bar-pct">60% <span class="alloc-apy">3.5%</span></div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-bar-name" style="color:var(--okx)">OKX (saldo)</div>
+          <div class="alloc-bar-track"><div class="alloc-bar-fill fill-okx" style="width:15%"></div></div>
+          <div class="alloc-bar-pct">~15%</div>
+        </div>
+      </div>
+      <div class="alloc-summary">
+        <div class="alloc-summary-item"><span class="label">APY Ponderado </span><span class="value">~3.2%</span></div>
+        <div class="alloc-summary-item"><span class="label">AUM Total </span><span class="value">~$528 USDT</span></div>
+        <div class="alloc-summary-item"><span class="label">Usuários Ativos </span><span class="value">5</span></div>
+        <div class="alloc-summary-item"><span class="label">Rede </span><span class="value">Arbitrum One</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top:24px; border-top:1px solid var(--border); padding-top:20px;">
+      <div class="alloc-label">Cálculo do APY ponderado</div>
+      <div class="code-block">
+<span class="code-comment"># Alocação atual</span>
+<span class="code-key">aave_share</span>     = <span class="code-val">0.25</span>  <span class="code-comment"># 25%  × 2.9% APY</span>
+<span class="code-key">compound_share</span> = <span class="code-val">0.60</span>  <span class="code-comment"># 60%  × 3.5% APY</span>
+<span class="code-key">okx_share</span>      = <span class="code-val">0.15</span>  <span class="code-comment"># ~15% no OKX (sem yield)</span>
+
+<span class="code-key">weighted_apy</span> = (0.25 × 2.9%) + (0.60 × 3.5%) + (0.15 × 0%)
+             = 0.725% + 2.10% + 0%
+             = <span class="code-val">~3.2% APY</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOWS -->
+  <div class="section-title">Fluxos Operacionais</div>
+  <div class="flows-grid mb-40">
+
+    <!-- Depósito -->
+    <div class="flow-card">
+      <div class="flow-title">// FLUXO DE DEPÓSITO (AUTO)</div>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">Usuário envia PIX</div>
+            <div class="step-detail">Dashboard → gera chave PIX com ID único</div>
+            <div><span class="step-tag tag-db">Frontend</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">OKX recebe BRL</div>
+            <div class="step-detail">Converte BRL → USDT · dispara webhook</div>
+            <div><span class="step-tag tag-okx">OKX Exchange</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">Backend processa webhook</div>
+            <div class="step-detail">Identifica CPF · atribui saldo ao usuário · atualiza DB</div>
+            <div><span class="step-tag tag-db">PostgreSQL</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <div class="step-title">Automation Worker</div>
+            <div class="step-detail">Transfere USDT OKX → Wallet Arbitrum (0x0cb9...cF6F)</div>
+            <div><span class="step-tag tag-chain">Arbitrum One</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <div class="step-title">YieldManager aloca</div>
+            <div class="step-detail">25% → Aave USDT · 60% → Compound USDC</div>
+            <div><span class="step-tag tag-aave">Aave</span> <span class="step-tag tag-compound">Compound</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">6</div>
+          <div class="step-content">
+            <div class="step-title">Dashboard atualizado</div>
+            <div class="step-detail">Saldo + APY refletidos em tempo real</div>
+            <div><span class="step-tag tag-db">Frontend</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rebalanceamento -->
+    <div class="flow-card">
+      <div class="flow-title">// FLUXO DE REBALANCEAMENTO (03:00 DIÁRIO)</div>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">Cron Job dispara</div>
+            <div class="step-detail">RebalanceService ativado às 03:00</div>
+            <div><span class="step-tag tag-db">Backend</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">Consulta saldos</div>
+            <div class="step-detail">Aave aUSDT · Compound cUSDC · OKX wallet</div>
+            <div><span class="step-tag tag-chain">Arbitrum RPC</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">Verifica desvio</div>
+            <div class="step-detail">Threshold: 5% — compara alocação atual vs alvo</div>
+            <div><span class="step-tag tag-db">Lógica interna</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">4a</div>
+          <div class="step-content">
+            <div class="step-title">Se Aave abaixo do alvo</div>
+            <div class="step-detail">Resgata de Compound → deposita no Aave</div>
+            <div><span class="step-tag tag-aave">Aave supply()</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">4b</div>
+          <div class="step-content">
+            <div class="step-title">Se Compound abaixo do alvo</div>
+            <div class="step-detail">Resgata do Aave → deposita no Compound</div>
+            <div><span class="step-tag tag-compound">Compound deposit()</span></div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <div class="step-title">Log e notificação</div>
+            <div class="step-detail">Registra operação · envia alerta se erro crítico</div>
+            <div><span class="step-tag tag-db">MonitoringService</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- REBALANCE LOGIC -->
+  <div class="section-title">Lógica de Rebalanceamento</div>
+  <div class="rebalance-card mb-40">
+    <div class="rebalance-conditions">
+      <div class="condition-block">
+        <div class="condition-title">CONDIÇÃO A — Aave sub-alocado</div>
+        <div class="condition-action">
+          aave_atual &lt; 20% do AUM<br>
+          ↓<br>
+          withdraw(Compound)<br>
+          supply(Aave, delta)
+        </div>
+      </div>
+      <div class="condition-block">
+        <div class="condition-title">CONDIÇÃO B — Compound sub-alocado</div>
+        <div class="condition-action">
+          compound_atual &lt; 55% do AUM<br>
+          ↓<br>
+          withdraw(Aave)<br>
+          deposit(Compound, delta)
+        </div>
+      </div>
+    </div>
+    <div class="code-block">
+<span class="code-comment"># Alvos de alocação (RebalanceService)</span>
+<span class="code-key">TARGET_AAVE</span>     = <span class="code-val">0.25</span>   <span class="code-comment"># 25% do AUM em Aave V3</span>
+<span class="code-key">TARGET_COMPOUND</span> = <span class="code-val">0.60</span>   <span class="code-comment"># 60% do AUM em Compound V3</span>
+<span class="code-key">THRESHOLD</span>       = <span class="code-val">0.05</span>   <span class="code-comment"># Só rebalanceia se desvio &gt; 5%</span>
+<span class="code-key">SCHEDULE</span>        = <span class="code-str">"0 3 * * *"</span>  <span class="code-comment"># Cron: 03:00 diário</span>
+<span class="code-key">NETWORK</span>         = <span class="code-str">"arbitrum-one"</span>  <span class="code-comment"># Única rede ativa</span>
+    </div>
+  </div>
+
+  <!-- SAQUE -->
+  <div class="section-title">Fluxo de Saque</div>
+  <div class="flow-card mb-40" style="max-width:600px;">
+    <div class="flow-title">// FLUXO DE SAQUE</div>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Usuário solicita saque no dashboard</div>
+          <div class="step-detail">Backend valida saldo e cria pedido</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">WithdrawService verifica origem</div>
+          <div class="step-detail">Prioriza OKX se saldo disponível · senão resgata de Aave ou Compound</div>
+          <div><span class="step-tag tag-aave">Aave withdraw()</span> <span class="step-tag tag-compound">Compound redeem()</span></div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">USDT transferido para OKX</div>
+          <div class="step-detail">Wallet Arbitrum → conta OKX</div>
+          <div><span class="step-tag tag-okx">OKX</span></div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">OKX converte USDT → BRL e envia PIX</div>
+          <div class="step-detail">Chave PIX do usuário · processamento automático</div>
+          <div><span class="step-tag tag-okx">PIX out</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>DollarUp © 2025–2026</span>
+    <span>Arbitrum One · Aave V3 · Compound V3 · OKX</span>
+    <span>Última atualização: Fev 2026</span>
+  </footer>
+
+</div>
+</body>
+</html>
